@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Ticket Agent</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- 顶部 -->
+    <header class="header">
+        <div>
+            <h1>AI Ticket Agent</h1>
+            <p>智能工单管理与 AI Agent 助手</p>
+        </div>
+
+        <div class="status">
+            <span class="status-dot"></span>
+            Agent Online
+        </div>
+    </header>
+
+
+    <!-- 主体 -->
+    <main class="main">
+
+        <!-- 左侧：工单 -->
+        <section class="ticket-panel">
+
+            <div class="panel-header">
+                <div>
+                    <h2>工单列表</h2>
+                    <p>查看和管理当前工单</p>
+                </div>
+
+                <button class="primary-btn">
+                    + 创建工单
+                </button>
+            </div>
+
+
+            <!-- 搜索 -->
+            <div class="search-box">
+                <input
+                    id="searchInput"
+                    type="text"
+                    placeholder="搜索工单..."
+                >
+            </div>
+
+
+            <!-- 工单列表 -->
+            <div
+                id="ticketList"
+                class="ticket-list"
+            >
+
+                <div class="loading">
+                    正在加载工单...
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- 右侧：Agent -->
+        <section class="chat-panel">
+
+            <div class="chat-header">
+
+                <div class="agent-avatar">
+                    AI
+                </div>
+
+                <div>
+                    <h2>AI Agent</h2>
+                    <p>可以通过自然语言管理工单</p>
+                </div>
+
+            </div>
+
+
+            <!-- 聊天消息 -->
+            <div
+                id="chatMessages"
+                class="chat-messages"
+            >
+
+                <div class="message assistant-message">
+
+                    <div class="message-avatar">
+                        AI
+                    </div>
+
+                    <div class="message-content">
+
+                        <p>
+                            你好，我是 AI Ticket Agent。
+                        </p>
+
+                        <p>
+                            你可以让我创建、查询、搜索、修改或删除工单。
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- 输入 -->
+            <div class="chat-input-area">
+
+                <textarea
+                    id="messageInput"
+                    placeholder="例如：创建一个高优先级的 VPN 故障工单"
+                    rows="1"
+                ></textarea>
+
+                <button
+                    id="sendButton"
+                    class="send-btn"
+                >
+                    发送
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script src="/static/app.js"></script>
+
+</body>
+</html>

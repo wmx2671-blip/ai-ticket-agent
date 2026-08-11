@@ -256,6 +256,25 @@ def parse_tool_arguments(arguments: str):
 
     return result
 
+
+def serialize_assistant_tool_message(response_message):
+    """把 Groq SDK 消息转换成可重复发送的标准消息字典。"""
+    return {
+        "role": "assistant",
+        "content": response_message.content,
+        "tool_calls": [
+            {
+                "id": tool_call.id,
+                "type": "function",
+                "function": {
+                    "name": tool_call.function.name,
+                    "arguments": tool_call.function.arguments
+                }
+            }
+            for tool_call in response_message.tool_calls
+        ]
+    }
+
 MAX_HISTORY_TURNS = 10
 
 
@@ -305,11 +324,11 @@ def run_agent(session_id: str, message: str):
     conversation_history = session["conversation_history"]
 
 
-        # 限制会话历史长度
+     # 限制会话历史长度
     trim_conversation_history(
         conversation_history
     )
-    
+
     pending_action = session["pending_action"]
 
     # =====================================================
@@ -482,7 +501,11 @@ def run_agent(session_id: str, message: str):
         # 6. 保存模型的 Tool Call
         # =================================================
 
-        conversation_history.append(response_message)
+        conversation_history.append(
+            serialize_assistant_tool_message(
+                response_message
+            )
+        )
 
         # =================================================
         # 7. 执行本轮所有普通 Tool

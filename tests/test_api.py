@@ -65,9 +65,7 @@ def client():
     test_engine.dispose()
 
 
-# =========================================================
 # 2. 测试创建工单
-# =========================================================
 
 def test_create_ticket(client):
     response = client.post(

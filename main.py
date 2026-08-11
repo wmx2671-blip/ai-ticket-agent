@@ -1,3 +1,6 @@
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
 from typing import Literal
 import logging
 import groq
@@ -15,6 +18,8 @@ logger = logging.getLogger(__name__)
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 class ChatRequest(BaseModel):
     session_id: str
@@ -41,10 +46,8 @@ class TicketCreate(BaseModel):
 
 
 @app.get("/")
-def root():
-    return {
-        "message": "AI Ticket Agent is running"
-    }
+def index():
+    return FileResponse("static/index.html")
 
 
 @app.post("/tickets")
