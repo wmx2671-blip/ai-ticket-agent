@@ -1,0 +1,217 @@
+# AI Ticket Agent
+
+一个基于 FastAPI、SQLAlchemy、SQLite 与 LLM Tool Calling 构建的智能工单 Agent。
+
+项目既提供 REST API，也支持通过自然语言创建、查询、搜索、更新和删除工单。模型负责理解意图和选择工具；Python 工具负责执行真实数据库操作。删除操作使用后端二次确认，避免模型或模糊回复直接删除数据。
+
+> 当前为后端 MVP，支持 Swagger UI、REST API 与命令行体验；Web 前端和 RAG 知识库尚未实现。
+
+## 功能
+
+- 创建、查询、列表查询、关键词搜索和 PATCH 部分更新工单
+- LLM Tool Calling 与最多 5 轮的 Agent 工具调用循环
+- 按 `session_id` 隔离对话记录和待确认删除状态
+- 会话历史裁剪，降低 Token 与内存持续增长风险
+- 删除工单的 Human-in-the-loop 确认与取消流程
+- `priority`、`status` 的 API 枚举校验
+- Groq 限流、超时、连接和工具参数异常处理
+- pytest 自动化测试
+
+## 技术栈
+
+- Python 3.12
+- FastAPI、Pydantic、Uvicorn
+- SQLAlchemy + SQLite
+- Groq API（`openai/gpt-oss-20b`）
+- pytest
+
+## 架构
+
+```text
+Swagger / API Client
+        │
+        ▼
+     FastAPI
+        │
+        ▼
+   Agent Service ─────── Session Memory
+        │
+        ▼
+     Groq LLM
+        │
+        ▼
+  Tool Calling Loop
+        │
+        ▼
+    Ticket Tools
+        │
+        ▼
+SQLAlchemy + SQLite
+```
+
+LLM 不直接操作数据库。它只产生 Tool Call；`tools.py` 中的 Python 函数执行实际业务逻辑并将真实结果返回给模型。
+
+## 删除确认流程
+
+```text
+用户：删除 5 号工单
+        │
+        ▼
+LLM：request_delete_ticket(ticket_id=5)
+        │
+        ▼
+后端：保存 pending_action，并询问确认
+        │
+   ┌────┴────┐
+   ▼         ▼
+确认       取消
+   │         │
+   ▼         ▼
+真实删除   清除 pending_action
+```
+
+示例：
+
+```text
+用户：删除 5 号工单
+助手：确认删除 5 号工单吗？回复“确认”或“取消”。
+用户：确认
+助手：已成功删除 5 号工单。
+```
+
+## 快速开始
+
+### 1. 创建虚拟环境并安装依赖
+
+Windows PowerShell：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+### 2. 配置环境变量
+
+复制 `.env.example` 为 `.env`，并填写 Groq API Key：
+
+```env
+GROQ_API_KEY=your_groq_api_key
+```
+
+不要提交 `.env` 或真实 API Key。
+
+### 3. 启动服务
+
+```powershell
+python -m uvicorn main:app --reload
+```
+
+- API 根路径：<http://127.0.0.1:8000/>
+- Swagger UI：<http://127.0.0.1:8000/docs>
+
+## API
+
+```text
+POST   /tickets
+GET    /tickets
+GET    /tickets/{ticket_id}
+PATCH  /tickets/{ticket_id}
+DELETE /tickets/{ticket_id}
+POST   /chat
+```
+
+创建工单：
+
+```http
+POST /tickets
+Content-Type: application/json
+
+{
+  "title": "办公室网络无法连接",
+  "priority": "high"
+}
+```
+
+部分更新：
+
+```http
+PATCH /tickets/1
+Content-Type: application/json
+
+{
+  "status": "processing"
+}
+```
+
+- `priority`：`low`、`normal`、`high`
+- `status`：`pending`、`processing`、`completed`
+
+聊天接口：
+
+```http
+POST /chat
+Content-Type: application/json
+
+{
+  "session_id": "demo-user",
+  "message": "创建一个标题为 VPN 无法连接的高优先级工单"
+}
+```
+
+可使用自然语言，例如：
+
+```text
+查询 3 号工单
+搜索打印机相关工单
+把 3 号工单状态改成 completed
+删除 3 号工单
+```
+
+## 测试
+
+```powershell
+python -m pytest -q
+```
+
+当前本地测试结果：`8 passed`。
+
+当前测试覆盖：
+
+- 创建、查询和 PATCH 部分更新
+- 删除请求不会立即删除
+- 确认删除与取消删除
+- 不同会话之间的删除确认隔离
+- 会话历史裁剪
+
+API 测试使用独立的内存 SQLite 数据库，Agent 测试会 Mock LLM，不会产生真实 Groq 请求。
+
+## 项目结构
+
+```text
+ai-ticket-agent/
+├── main.py                 # FastAPI 路由与异常处理
+├── agent_service.py        # Agent Loop、Tool Calling、会话与确认流程
+├── tools.py                # 工单业务工具
+├── models.py               # SQLAlchemy 模型
+├── database.py             # 数据库连接与 Session
+├── llm_service.py          # Groq 客户端配置
+├── tests/                  # pytest 测试
+├── manual_agent.py         # 命令行手动体验 Agent
+├── requirements.txt
+├── .env.example
+└── .gitignore
+```
+
+## 当前限制与下一步
+
+- 会话状态保存在进程内存，重启后会丢失，多 worker 之间也不能共享。
+- 尚未实现用户认证与权限控制，不应直接暴露到公网。
+- REST `DELETE /tickets/{ticket_id}` 是直接删除的管理接口；只有 `/chat` 的删除流程包含二次确认。
+- SQLite 适合本地开发和演示，生产环境建议迁移到 PostgreSQL 或 MySQL。
+
+下一步计划是接入 RAG 知识库，用于检索 IT 运维 SOP、FAQ 与故障处理文档，辅助问题解答和工单分流。
+
+## 项目说明
+
+本项目主要用于 AI Agent 工程学习、技术实践与作品展示。
