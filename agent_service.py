@@ -143,6 +143,29 @@ TOOL_SCHEMAS = [
                 "additionalProperties": False
             }
         }
+    },
+
+    {
+        "type": "function",
+        "function": {
+            "name": "search_knowledge_base",
+            "description": "检索本地 IT 运维知识库、SOP 和 FAQ。回答故障排查、操作步骤或政策问题前，应先使用此工具获取依据。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "用于检索知识库的完整问题或关键词"
+                    },
+                    "top_k": {
+                        "type": "integer",
+                        "description": "返回的资料片段数，默认 3，最大 5"
+                    }
+                },
+                "required": ["query"],
+                "additionalProperties": False
+            }
+        }
     }
 ]
 
@@ -157,7 +180,8 @@ TOOL_HANDLERS = {
     "create_ticket": tools.create_ticket_tool,
     "list_tickets": tools.list_tickets_tool,
     "search_tickets": tools.search_tickets_tool,
-    "update_ticket": tools.update_ticket_tool
+    "update_ticket": tools.update_ticket_tool,
+    "search_knowledge_base": tools.search_knowledge_base_tool
 }
 
 
@@ -172,6 +196,8 @@ SYSTEM_PROMPT = (
     "直接调用 request_delete_ticket 工具。"
     "不要自行询问用户是否确认删除，"
     "删除确认完全由后端程序负责。"
+    "当用户询问 IT 故障排查、操作流程、SOP、FAQ 或政策时，先调用 search_knowledge_base，"
+    "并只基于检索结果作答；若没有检索到资料，要明确说明。"
 )
 
 

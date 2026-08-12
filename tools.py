@@ -1,5 +1,6 @@
 from database import SessionLocal
 import models
+from rag_service import search_knowledge_base
 
 
 def get_ticket_tool(ticket_id: int):
@@ -166,3 +167,16 @@ def search_tickets_tool(keyword: str):
 
     finally:
         db.close()
+
+
+def search_knowledge_base_tool(query: str, top_k: int = 3):
+    results = search_knowledge_base(query, top_k=top_k)
+
+    return {
+        "success": True,
+        "results": results,
+        "message": (
+            "Knowledge base is empty or no relevant content was found."
+            if not results else ""
+        )
+    }

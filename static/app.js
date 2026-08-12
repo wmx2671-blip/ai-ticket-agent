@@ -8,10 +8,110 @@ const searchInput =
     document.getElementById("searchInput");
 
 
+async function sendMessageText(
+    text,
+    showUserMessage = true
+) {
+
+    if (showUserMessage) {
+
+        addMessage(
+            "user",
+            text
+        );
+    }
+
+
+    sendButton.disabled = true;
+    sendButton.textContent =
+        "处理中...";
+
+
+    try {
+
+        const response =
+            await fetch("/chat", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type":
+                        "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    session_id:
+                        getSessionId(),
+
+                    message:
+                        text
+                })
+
+            });
+
+
+        if (!response.ok) {
+
+            let errorMessage =
+                "Agent 请求失败";
+
+
+            try {
+
+                const errorData =
+                    await response.json();
+
+                errorMessage =
+                    errorData.detail
+                    || errorMessage;
+
+            } catch (_) {
+            }
+
+
+            throw new Error(
+                errorMessage
+            );
+        }
+
+
+        const data =
+            await response.json();
+
+
+        addMessage(
+            "assistant",
+            data.reply
+        );
+
+
+        await loadTickets();
+
+
+    } catch (error) {
+
+        addMessage(
+            "assistant",
+            `请求失败：${error.message}`
+        );
+
+    } finally {
+
+        sendButton.disabled = false;
+        sendButton.textContent =
+            "发送";
+
+        messageInput.focus();
+    }
+}
+
+
 async function loadTickets() {
 
     ticketList.innerHTML =
         `<div class="loading">正在加载工单...</div>`;
+
 
     try {
 
@@ -20,9 +120,7 @@ async function loadTickets() {
 
 
         if (!response.ok) {
-            throw new Error(
-                "获取工单失败"
-            );
+            throw new Error("获取工单失败");
         }
 
 
@@ -36,13 +134,10 @@ async function loadTickets() {
 
         ticketList.innerHTML = `
             <div class="empty">
-                无法加载工单：
-                ${error.message}
+                无法加载工单：${escapeHtml(error.message)}
             </div>
         `;
-
     }
-
 }
 
 
@@ -146,10 +241,6 @@ function escapeHtml(text) {
 }
 
 
-/* 页面打开时自动加载 */
-
-loadTickets();
-
 const messageInput =
     document.getElementById("messageInput");
 
@@ -198,13 +289,17 @@ function addMessage(role, text) {
                 AI
             </div>
 
-            <div class="message-content"></div>
+            <div class="message-body">
+                <div class="message-content"></div>
+            </div>
         `;
 
     } else {
 
         message.innerHTML = `
-            <div class="message-content"></div>
+            <div class="message-body">
+                <div class="message-content"></div>
+            </div>
         `;
 
     }
@@ -215,123 +310,139 @@ function addMessage(role, text) {
         .textContent = text;
 
 
-    chatMessages.appendChild(message);
+    /*
+     * 如果 Agent 正在等待删除确认，
+     * 显示 HITL 按钮。
+     */
+    if (
+        role === "assistant"
+        && isDeleteConfirmation(text)
+    ) {
+
+        const actions =
+            document.createElement("div");
+
+        actions.className =
+            "confirm-actions";
+
+
+        const confirmButton =
+            document.createElement("button");
+
+        confirmButton.className =
+            "confirm-delete-btn";
+
+        confirmButton.textContent =
+            "确认删除";
+
+
+        const cancelButton =
+            document.createElement("button");
+
+        cancelButton.className =
+            "cancel-delete-btn";
+
+        cancelButton.textContent =
+            "取消";
+
+
+        confirmButton.addEventListener(
+            "click",
+            function () {
+
+                disableActionButtons(actions);
+
+                sendMessageText(
+                    "确认",
+                    false
+                );
+            }
+        );
+
+
+        cancelButton.addEventListener(
+            "click",
+            function () {
+
+                disableActionButtons(actions);
+
+                sendMessageText(
+                    "取消",
+                    false
+                );
+            }
+        );
+
+
+        actions.appendChild(
+            confirmButton
+        );
+
+        actions.appendChild(
+            cancelButton
+        );
+
+
+        message
+            .querySelector(".message-body")
+            .appendChild(actions);
+    }
+
+
+    chatMessages.appendChild(
+        message
+    );
 
 
     chatMessages.scrollTop =
         chatMessages.scrollHeight;
 }
 
-async function sendMessage() {
+function isDeleteConfirmation(text) {
+
+    return (
+        text.includes("确认删除")
+        && text.includes("确认")
+        && text.includes("取消")
+    );
+}
+
+
+function disableActionButtons(container) {
+
+    const buttons =
+        container.querySelectorAll(
+            "button"
+        );
+
+    buttons.forEach(button => {
+        button.disabled = true;
+    });
+}
+
+
+function sendMessage() {
 
     const text =
         messageInput.value.trim();
 
 
-    if (!text) {
+    if (!text || sendButton.disabled) {
         return;
     }
 
 
-    addMessage(
-        "user",
-        text
-    );
-
-
     messageInput.value = "";
 
-
-    sendButton.disabled = true;
-    sendButton.textContent = "处理中...";
-
-
-    try {
-
-        const response =
-            await fetch("/chat", {
-
-                method: "POST",
-
-                headers: {
-                    "Content-Type":
-                        "application/json"
-                },
-
-                body: JSON.stringify({
-
-                    session_id:
-                        getSessionId(),
-
-                    message:
-                        text
-                })
-
-            });
-
-
-        if (!response.ok) {
-
-            let errorMessage =
-                "Agent 请求失败";
-
-
-            try {
-
-                const errorData =
-                    await response.json();
-
-                errorMessage =
-                    errorData.detail
-                    || errorMessage;
-
-            } catch (_) {
-            }
-
-
-            throw new Error(
-                errorMessage
-            );
-        }
-
-
-        const data =
-            await response.json();
-
-
-        addMessage(
-            "assistant",
-            data.reply
-        );
-
-
-        /*
-         * Agent 可能创建、修改或删除工单，
-         * 所以每次聊天完成后重新加载左侧列表。
-         */
-        await loadTickets();
-
-
-    } catch (error) {
-
-        addMessage(
-            "assistant",
-            `请求失败：${error.message}`
-        );
-
-    } finally {
-
-        sendButton.disabled = false;
-        sendButton.textContent = "发送";
-
-        messageInput.focus();
-    }
+    sendMessageText(text);
 }
+
 
 sendButton.addEventListener(
     "click",
     sendMessage
 );
+
 
 messageInput.addEventListener(
     "keydown",
@@ -341,11 +452,12 @@ messageInput.addEventListener(
             event.key === "Enter"
             && !event.shiftKey
         ) {
-
             event.preventDefault();
-
             sendMessage();
         }
-
     }
 );
+
+
+/* 页面打开时自动加载 */
+loadTickets();

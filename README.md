@@ -15,6 +15,7 @@
 - 删除工单的 Human-in-the-loop 确认与取消流程
 - `priority`、`status` 的 API 枚举校验
 - Groq 限流、超时、连接和工具参数异常处理
+- 本地 RAG 知识库检索（IT SOP / FAQ）
 - pytest 自动化测试
 
 ## 技术栈
@@ -111,6 +112,10 @@ python -m uvicorn main:app --reload
 - Swagger UI：<http://127.0.0.1:8000/docs>
 
 ## API
+
+## RAG 知识库
+
+将 UTF-8 编码的 `.md` 或 `.txt` 文档放入 `knowledge_base/`。Agent 遇到故障排查、SOP、FAQ 等问题时会调用 `search_knowledge_base` 工具，检索相关片段后再回答。当前实现使用本地 TF-IDF 检索，无需额外服务或 API Key；适合 MVP 和小型知识库。
 
 ```text
 POST   /tickets

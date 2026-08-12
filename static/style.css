@@ -523,3 +523,68 @@ body {
     background: #93c5fd;
     cursor: not-allowed;
 }
+
+.message-body {
+    max-width: 75%;
+}
+
+
+.message-body .message-content {
+    max-width: 100%;
+}
+
+
+.confirm-actions {
+    display: flex;
+    gap: 10px;
+
+    margin-top: 10px;
+}
+
+
+.confirm-delete-btn,
+.cancel-delete-btn {
+    padding: 8px 14px;
+
+    border-radius: 7px;
+
+    font-size: 13px;
+
+    cursor: pointer;
+}
+
+
+.confirm-delete-btn {
+    border: none;
+
+    background: #dc2626;
+
+    color: white;
+}
+
+
+.confirm-delete-btn:hover {
+    background: #b91c1c;
+}
+
+
+.cancel-delete-btn {
+    border: 1px solid #d1d5db;
+
+    background: white;
+
+    color: #374151;
+}
+
+
+.cancel-delete-btn:hover {
+    background: #f3f4f6;
+}
+
+
+.confirm-delete-btn:disabled,
+.cancel-delete-btn:disabled {
+    opacity: 0.5;
+
+    cursor: not-allowed;
+}
