@@ -16,8 +16,8 @@
 - `priority`、`status` 的 API 枚举校验
 - Groq 限流、超时、连接和工具参数异常处理
 - 本地 RAG 知识库检索（IT SOP / FAQ）
-- Web 工单列表、关键词过滤、Agent 对话与删除确认交互
-- pytest 自动化测试
+- Web 工单创建、列表展示、关键词过滤、Agent 对话与删除确认交互
+- pytest 单元/API测试与 Selenium Chrome 端到端测试
 
 ## 技术栈
 
@@ -25,7 +25,7 @@
 - FastAPI、Pydantic、Uvicorn
 - SQLAlchemy + SQLite
 - Groq API（`openai/gpt-oss-20b`）
-- pytest
+- pytest、Selenium、Chrome Headless
 
 ## 架构
 
@@ -178,11 +178,24 @@ Content-Type: application/json
 
 ## 测试
 
+默认运行单元、API、Agent与RAG测试，不启动浏览器：
+
 ```powershell
-python -m pytest -q --basetemp=.test-tmp
+python -m pytest -q
 ```
 
-当前使用 Python 3.12.10 的本地测试结果：`11 passed`。
+单独运行 Selenium 端到端测试：
+
+```powershell
+python -m pytest -q -m e2e -o "addopts=--basetemp=.test-tmp-e2e -p no:cacheprovider"
+```
+
+当前使用 Python 3.12.10 与本机 Chrome 的验证结果：
+
+```text
+11 passed, 2 deselected    # 默认测试
+2 passed, 11 deselected    # Selenium E2E
+```
 
 当前测试覆盖：
 
@@ -193,8 +206,10 @@ python -m pytest -q --basetemp=.test-tmp
 - 会话历史裁剪
 - Tool Call 消息序列化与多轮历史复用
 - TF-IDF 知识库相关片段检索
+- Web关键区域加载
+- 从创建弹层提交工单、刷新列表并按关键词过滤
 
-API 测试使用独立的内存 SQLite 数据库，Agent 测试会 Mock LLM，不会产生真实 Groq 请求。
+API 测试使用独立的内存 SQLite 数据库；Selenium测试会启动临时Uvicorn服务和独立SQLite文件。Agent测试会Mock LLM，以上自动化测试均不会产生真实Groq请求，也不会修改本地 `tickets.db`。
 
 ## 项目结构
 
@@ -209,7 +224,8 @@ ai-ticket-agent/
 ├── rag_service.py          # 文档切片、TF-IDF 与 Top-K 检索
 ├── knowledge_base/         # 本地 IT SOP / FAQ 文档
 ├── static/                 # Web 页面、样式与交互脚本
-├── tests/                  # pytest 测试
+├── tests/                  # pytest 单元/API/Agent/RAG测试
+│   └── e2e/               # Selenium Chrome端到端测试
 ├── manual_agent.py         # 命令行手动体验 Agent
 ├── requirements.txt
 ├── .env.example
@@ -223,7 +239,7 @@ ai-ticket-agent/
 - REST `DELETE /tickets/{ticket_id}` 是直接删除的管理接口；只有 `/chat` 的删除流程包含二次确认。
 - SQLite 适合本地开发和演示，生产环境建议迁移到 PostgreSQL 或 MySQL。
 - TF-IDF 属于词法检索，对同义表达和复杂语义的召回能力有限；当前方案适合小型知识库基线。
-- Web 页面已支持工单展示、搜索、Agent 对话和删除确认；独立的“创建工单”表单按钮尚未接入，创建操作可通过 Agent 或 REST API 完成。
+- Web 页面保持原生HTML/CSS/JavaScript MVP，没有引入组件框架或复杂前端状态管理。
 - 当前没有远程 CI、覆盖率门禁和并发性能测试。
 
 后续可以增加向量检索对比评测、用户认证、持久化会话、覆盖率门禁和 Agent 任务成功率评测。

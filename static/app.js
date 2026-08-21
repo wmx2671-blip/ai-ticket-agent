@@ -7,6 +7,30 @@ const ticketList =
 const searchInput =
     document.getElementById("searchInput");
 
+const createTicketButton =
+    document.getElementById("createTicketButton");
+
+const createTicketModal =
+    document.getElementById("createTicketModal");
+
+const createTicketForm =
+    document.getElementById("createTicketForm");
+
+const ticketTitleInput =
+    document.getElementById("ticketTitleInput");
+
+const ticketPriorityInput =
+    document.getElementById("ticketPriorityInput");
+
+const cancelCreateTicketButton =
+    document.getElementById("cancelCreateTicketButton");
+
+const submitCreateTicketButton =
+    document.getElementById("submitCreateTicketButton");
+
+const createTicketError =
+    document.getElementById("createTicketError");
+
 
 async function sendMessageText(
     text,
@@ -419,6 +443,86 @@ function disableActionButtons(container) {
         button.disabled = true;
     });
 }
+
+
+/* MVP 创建工单表单 */
+
+function openCreateTicketModal() {
+    createTicketError.textContent = "";
+    createTicketModal.hidden = false;
+    ticketTitleInput.focus();
+}
+
+
+function closeCreateTicketModal() {
+    createTicketModal.hidden = true;
+    createTicketForm.reset();
+    createTicketError.textContent = "";
+}
+
+
+async function createTicket(event) {
+    event.preventDefault();
+
+    const title = ticketTitleInput.value.trim();
+
+    if (!title) {
+        createTicketError.textContent = "请输入工单标题";
+        return;
+    }
+
+    submitCreateTicketButton.disabled = true;
+    submitCreateTicketButton.textContent = "创建中...";
+    createTicketError.textContent = "";
+
+    try {
+        const response = await fetch("/tickets", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                title,
+                priority: ticketPriorityInput.value
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(
+                errorData.detail || "创建工单失败"
+            );
+        }
+
+        closeCreateTicketModal();
+        await loadTickets();
+
+    } catch (error) {
+        createTicketError.textContent = error.message;
+
+    } finally {
+        submitCreateTicketButton.disabled = false;
+        submitCreateTicketButton.textContent = "创建";
+    }
+}
+
+
+createTicketButton.addEventListener(
+    "click",
+    openCreateTicketModal
+);
+
+
+cancelCreateTicketButton.addEventListener(
+    "click",
+    closeCreateTicketModal
+);
+
+
+createTicketForm.addEventListener(
+    "submit",
+    createTicket
+);
 
 
 function sendMessage() {

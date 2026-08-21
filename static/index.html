@@ -39,7 +39,11 @@
                     <p>查看和管理当前工单</p>
                 </div>
 
-                <button class="primary-btn">
+                <button
+                    id="createTicketButton"
+                    class="primary-btn"
+                    type="button"
+                >
                     + 创建工单
                 </button>
             </div>
@@ -137,6 +141,67 @@
         </section>
 
     </main>
+
+    <div
+        id="createTicketModal"
+        class="modal-backdrop"
+        hidden
+    >
+        <section
+            class="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="createTicketTitle"
+        >
+            <h2 id="createTicketTitle">创建工单</h2>
+
+            <form id="createTicketForm">
+                <label for="ticketTitleInput">工单标题</label>
+                <input
+                    id="ticketTitleInput"
+                    name="title"
+                    type="text"
+                    maxlength="200"
+                    required
+                    placeholder="例如：VPN 无法连接"
+                >
+
+                <label for="ticketPriorityInput">优先级</label>
+                <select
+                    id="ticketPriorityInput"
+                    name="priority"
+                >
+                    <option value="low">low</option>
+                    <option value="normal" selected>normal</option>
+                    <option value="high">high</option>
+                </select>
+
+                <p
+                    id="createTicketError"
+                    class="form-error"
+                    role="alert"
+                ></p>
+
+                <div class="modal-actions">
+                    <button
+                        id="cancelCreateTicketButton"
+                        class="secondary-btn"
+                        type="button"
+                    >
+                        取消
+                    </button>
+
+                    <button
+                        id="submitCreateTicketButton"
+                        class="primary-btn"
+                        type="submit"
+                    >
+                        创建
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
 
 </div>
 
