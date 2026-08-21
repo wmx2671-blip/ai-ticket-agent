@@ -1,4 +1,4 @@
-from agent_service import run_agent
+from app.agent_service import run_agent
 
 session_id = "terminal_user"
 

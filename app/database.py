@@ -1,12 +1,18 @@
 import os
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+DEFAULT_DATABASE_PATH = DATA_DIR / "tickets.db"
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "sqlite:///./tickets.db"
+    f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
 )
 
 

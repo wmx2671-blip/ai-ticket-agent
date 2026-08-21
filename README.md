@@ -112,6 +112,12 @@ python -m uvicorn main:app --reload
 - API 根路径：<http://127.0.0.1:8000/>
 - Swagger UI：<http://127.0.0.1:8000/docs>
 
+`main.py` 是轻量启动入口，具体 API、Agent 与数据库实现集中在 `app/`。如需在终端手动体验 Agent，可运行：
+
+```powershell
+python -m scripts.manual_agent
+```
+
 ## RAG 知识库
 
 将 UTF-8 编码的 `.md` 或 `.txt` 文档放入 `knowledge_base/`。Agent 遇到故障排查、SOP、FAQ 等问题时会调用 `search_knowledge_base` 工具，检索相关片段后再回答。当前实现使用本地 TF-IDF 检索，无需额外服务或 API Key；适合 MVP 和小型知识库。
@@ -215,19 +221,26 @@ API 测试使用独立的内存 SQLite 数据库；Selenium测试会启动临时
 
 ```text
 ai-ticket-agent/
-├── main.py                 # FastAPI 路由与异常处理
-├── agent_service.py        # Agent Loop、Tool Calling、会话与确认流程
-├── tools.py                # 工单业务工具
-├── models.py               # SQLAlchemy 模型
-├── database.py             # 数据库连接与 Session
-├── llm_service.py          # Groq 客户端配置
-├── rag_service.py          # 文档切片、TF-IDF 与 Top-K 检索
+├── main.py                 # Uvicorn/ASGI 轻量启动入口
+├── app/                    # 正式应用源码
+│   ├── api.py              # FastAPI 路由与异常处理
+│   ├── agent_service.py    # Agent Loop、Tool Calling、会话与确认流程
+│   ├── tools.py            # 工单业务工具
+│   ├── models.py           # SQLAlchemy 模型
+│   ├── database.py         # 数据库连接与 Session
+│   ├── llm_service.py      # Groq 客户端配置
+│   └── rag_service.py      # 文档切片、TF-IDF 与 Top-K 检索
 ├── knowledge_base/         # 本地 IT SOP / FAQ 文档
+├── data/                   # 本地运行数据（SQLite 文件不提交）
 ├── static/                 # Web 页面、样式与交互脚本
 ├── tests/                  # pytest 单元/API/Agent/RAG测试
 │   └── e2e/               # Selenium Chrome端到端测试
-├── manual_agent.py         # 命令行手动体验 Agent
+├── scripts/                # 手动演示和调试入口
+│   ├── manual_agent.py     # 命令行体验完整 Agent
+│   ├── manual_llm.py       # 单独验证 Groq 调用
+│   └── manual_tools.py     # 单独验证业务工具
 ├── requirements.txt
+├── pytest.ini
 ├── .env.example
 └── .gitignore
 ```

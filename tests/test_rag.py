@@ -1,4 +1,4 @@
-import rag_service
+from app import rag_service
 
 
 def test_search_knowledge_base_returns_relevant_source(tmp_path, monkeypatch):

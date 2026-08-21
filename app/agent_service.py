@@ -1,8 +1,8 @@
 import json
 import re
 
-from llm_service import client, MODEL
-import tools
+from app.llm_service import client, MODEL
+from app import tools
 
 
 # =========================================================

@@ -7,11 +7,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-import agent_service
-import models
-import tools
+from app import agent_service, models, tools
 
-from database import Base
+from app.database import Base
 
 
 # =========================================================

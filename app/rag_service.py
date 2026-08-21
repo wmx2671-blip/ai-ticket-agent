@@ -8,7 +8,8 @@ from collections import Counter
 from pathlib import Path
 
 
-KNOWLEDGE_BASE_DIR = Path(__file__).parent / "knowledge_base"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+KNOWLEDGE_BASE_DIR = PROJECT_ROOT / "knowledge_base"
 SUPPORTED_SUFFIXES = {".md", ".txt"}
 CHUNK_SIZE = 700
 CHUNK_OVERLAP = 120

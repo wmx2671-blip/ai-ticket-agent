@@ -1,6 +1,6 @@
-from database import SessionLocal
-import models
-from rag_service import search_knowledge_base
+from app.database import SessionLocal
+from app import models
+from app.rag_service import search_knowledge_base
 
 
 def get_ticket_tool(ticket_id: int):

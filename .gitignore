@@ -2,7 +2,8 @@
 .env
 __pycache__/
 *.pyc
-tickets.db
+data/*.db
+!data/.gitkeep
 .pytest_cache/
 .test-tmp*/
 .vscode/

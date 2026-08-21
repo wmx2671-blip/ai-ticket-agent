@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-import agent_service
+from app import agent_service
 
 
 def test_trim_conversation_history():
