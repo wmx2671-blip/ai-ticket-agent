@@ -4,7 +4,7 @@
 
 项目既提供 REST API，也支持通过自然语言创建、查询、搜索、更新和删除工单。模型负责理解意图和选择工具；Python 工具负责执行真实数据库操作。删除操作使用后端二次确认，避免模型或模糊回复直接删除数据。
 
-> 当前为后端 MVP，支持 Swagger UI、REST API 与命令行体验；Web 前端和 RAG 知识库尚未实现。
+> 当前为可本地运行的工程化 MVP，已提供 Web 操作界面、Swagger UI、REST API、命令行入口和基于 TF-IDF 的本地 RAG 知识库。
 
 ## 功能
 
@@ -16,6 +16,7 @@
 - `priority`、`status` 的 API 枚举校验
 - Groq 限流、超时、连接和工具参数异常处理
 - 本地 RAG 知识库检索（IT SOP / FAQ）
+- Web 工单列表、关键词过滤、Agent 对话与删除确认交互
 - pytest 自动化测试
 
 ## 技术栈
@@ -29,25 +30,25 @@
 ## 架构
 
 ```text
-Swagger / API Client
-        │
-        ▼
-     FastAPI
-        │
-        ▼
-   Agent Service ─────── Session Memory
-        │
-        ▼
-     Groq LLM
-        │
-        ▼
-  Tool Calling Loop
-        │
-        ▼
-    Ticket Tools
-        │
-        ▼
-SQLAlchemy + SQLite
+Web UI / Swagger / API Client
+             │
+             ▼
+          FastAPI
+             │
+             ▼
+Agent Service ───── Session Memory
+             │
+             ▼
+          Groq LLM
+             │
+             ▼
+   Tool Calling Loop（最多 5 轮）
+          │            │
+          ▼            ▼
+   Ticket Tools    RAG Search Tool
+          │            │
+          ▼            ▼
+ SQLAlchemy/SQLite  TF-IDF/Knowledge Base
 ```
 
 LLM 不直接操作数据库。它只产生 Tool Call；`tools.py` 中的 Python 函数执行实际业务逻辑并将真实结果返回给模型。
@@ -87,9 +88,9 @@ LLM：request_delete_ticket(ticket_id=5)
 Windows PowerShell：
 
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install --no-cache-dir -r requirements.txt
 ```
 
 ### 2. 配置环境变量
@@ -111,11 +112,13 @@ python -m uvicorn main:app --reload
 - API 根路径：<http://127.0.0.1:8000/>
 - Swagger UI：<http://127.0.0.1:8000/docs>
 
-## API
-
 ## RAG 知识库
 
 将 UTF-8 编码的 `.md` 或 `.txt` 文档放入 `knowledge_base/`。Agent 遇到故障排查、SOP、FAQ 等问题时会调用 `search_knowledge_base` 工具，检索相关片段后再回答。当前实现使用本地 TF-IDF 检索，无需额外服务或 API Key；适合 MVP 和小型知识库。
+
+检索过程包括：读取 Markdown/TXT 文档、重叠切片、分词、计算 TF-IDF 权重、余弦相似度排序以及 Top-K 结果返回。Groq 负责决定是否调用检索工具，并基于检索内容组织最终回答。
+
+## API
 
 ```text
 POST   /tickets
@@ -176,10 +179,10 @@ Content-Type: application/json
 ## 测试
 
 ```powershell
-python -m pytest -q
+python -m pytest -q --basetemp=.test-tmp
 ```
 
-当前本地测试结果：`8 passed`。
+当前使用 Python 3.12.10 的本地测试结果：`11 passed`。
 
 当前测试覆盖：
 
@@ -188,6 +191,8 @@ python -m pytest -q
 - 确认删除与取消删除
 - 不同会话之间的删除确认隔离
 - 会话历史裁剪
+- Tool Call 消息序列化与多轮历史复用
+- TF-IDF 知识库相关片段检索
 
 API 测试使用独立的内存 SQLite 数据库，Agent 测试会 Mock LLM，不会产生真实 Groq 请求。
 
@@ -201,6 +206,9 @@ ai-ticket-agent/
 ├── models.py               # SQLAlchemy 模型
 ├── database.py             # 数据库连接与 Session
 ├── llm_service.py          # Groq 客户端配置
+├── rag_service.py          # 文档切片、TF-IDF 与 Top-K 检索
+├── knowledge_base/         # 本地 IT SOP / FAQ 文档
+├── static/                 # Web 页面、样式与交互脚本
 ├── tests/                  # pytest 测试
 ├── manual_agent.py         # 命令行手动体验 Agent
 ├── requirements.txt
@@ -214,8 +222,11 @@ ai-ticket-agent/
 - 尚未实现用户认证与权限控制，不应直接暴露到公网。
 - REST `DELETE /tickets/{ticket_id}` 是直接删除的管理接口；只有 `/chat` 的删除流程包含二次确认。
 - SQLite 适合本地开发和演示，生产环境建议迁移到 PostgreSQL 或 MySQL。
+- TF-IDF 属于词法检索，对同义表达和复杂语义的召回能力有限；当前方案适合小型知识库基线。
+- Web 页面已支持工单展示、搜索、Agent 对话和删除确认；独立的“创建工单”表单按钮尚未接入，创建操作可通过 Agent 或 REST API 完成。
+- 当前没有远程 CI、覆盖率门禁和并发性能测试。
 
-下一步计划是接入 RAG 知识库，用于检索 IT 运维 SOP、FAQ 与故障处理文档，辅助问题解答和工单分流。
+后续可以增加向量检索对比评测、用户认证、持久化会话、覆盖率门禁和 Agent 任务成功率评测。
 
 ## 项目说明
 
